@@ -1,14 +1,12 @@
 'use client';
+import { TripToolbar } from './trip-toolbar';
 import { rememberTripLanguage } from '@/lib/trip/language-hint';
-import { RefreshIcon } from '@/components/shared/refresh-icon';
 import { transportTypeKeys, type TranslationKey } from '@/lib/trip/translations';
 import { useTripLanguage, TripLanguageProvider } from '@/components/trip/trip-language';
 import { READ_ONLY_NOTICE } from '@/lib/trip/access-state';
-import { AccountAvatar } from '@/components/auth/account-avatar';
 import { TripAccessNotice } from './trip-access-notice';
 import { tripAccessState } from '@/lib/trip/access-state';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { TripMenu } from './trip-menu';
 import { HEADERS } from '@/lib/trip/create-schema';
 import {
   cellsForManagedRow,
@@ -227,72 +225,21 @@ function ManagedPageContent({
     : undefined;
   return (
     <main className="page-shell" style={theme}>
-      <header className="topbar trip-topbar">
-        <div className="topbar-left">
-          <TripMenu
-            spreadsheetId={spreadsheetId}
-            disabled={editing || busy}
-            tripName={trip?.settings.tripName}
-          />
-          <a className="brand" href={`/${spreadsheetId}`}>
-            {'TRAVEL'}
-            <span>&nbsp;</span>
-            {'PLANNER'}
-          </a>
-        </div>
-        <div className="top-actions">
-          {editing ? (
-            <>
-              <button className="button button-quiet" disabled={busy} onClick={cancel}>
-                {t('cancel')}
-              </button>
-              <button
-                className="button button-primary"
-                disabled={busy || blocked}
-                onClick={() => {
-                  void done();
-                }}
-              >
-                {t('done')}
-              </button>
-            </>
-          ) : (
-            <>
-              {(needsLogin || needsAuthorization) && (
-                <form action="/api/auth/signin" method="post">
-                  <input type="hidden" name="returnTo" value={`/${spreadsheetId}/${slug}`} />
-                  <button type="submit" className="button button-primary" disabled={busy}>
-                    {needsLogin ? t('googleSignIn') : t('completeSignIn')}
-                  </button>
-                </form>
-              )}
-              {canEdit && trip && (
-                <button
-                  className="button button-primary"
-                  disabled={busy}
-                  onClick={() => {
-                    void enter();
-                  }}
-                >
-                  {t('edit')}
-                </button>
-              )}
-              <button
-                className="button refresh-button"
-                aria-label={t('refresh')}
-                title={t('refresh')}
-                disabled={busy}
-                onClick={() => {
-                  void reload();
-                }}
-              >
-                <RefreshIcon />
-              </button>
-            </>
-          )}
-          <AccountAvatar />
-        </div>
-      </header>
+      <TripToolbar
+        spreadsheetId={spreadsheetId}
+        tripName={trip?.settings.tripName}
+        returnTo={`/${spreadsheetId}/${slug}`}
+        editing={editing}
+        busy={busy}
+        blocked={blocked}
+        needsLogin={needsLogin}
+        needsAuthorization={needsAuthorization}
+        canEdit={Boolean(canEdit && trip)}
+        onCancel={cancel}
+        onSave={done}
+        onEdit={enter}
+        onRefresh={reload}
+      />
       {error === READ_ONLY_NOTICE && (
         <aside className="auth-message" role="status">
           {t('readOnlyNotice')}

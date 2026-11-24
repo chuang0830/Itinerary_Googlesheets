@@ -1,11 +1,9 @@
 'use client';
+import { TripToolbar } from './trip-toolbar';
 import { rememberTripLanguage } from '@/lib/trip/language-hint';
-import { RefreshIcon } from '@/components/shared/refresh-icon';
 import { useTripLanguage, TripLanguageProvider } from '@/components/trip/trip-language';
 import { READ_ONLY_NOTICE } from '@/lib/trip/access-state';
-import { AccountAvatar } from '@/components/auth/account-avatar';
 import { TripAccessNotice } from './trip-access-notice';
-import { TripMenu } from './trip-menu';
 import { TripEditors } from './trip-editors';
 import { ShareTrip } from './share-trip';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -101,81 +99,25 @@ function TripBoardContent({
     : undefined;
   return (
     <main className="page-shell" style={theme}>
-      <header className="topbar trip-topbar">
-        <div className="topbar-left">
-          <TripMenu
-            spreadsheetId={spreadsheetId}
-            disabled={editor.editing || editor.busy}
-            tripName={settings?.tripName}
-          />
-          <a className="brand" href="/">
-            {'TRAVEL'}
-            <span>&nbsp;</span>
-            {'PLANNER'}
-          </a>
-        </div>
-        <div className="top-actions">
-          {editor.editing ? (
-            <>
-              <button
-                className="button button-quiet"
-                disabled={editor.busy}
-                onClick={editor.cancel}
-              >
-                {t('cancel')}
-              </button>
-              <button
-                className="button button-primary"
-                disabled={editor.busy || editor.blocked}
-                onClick={() => {
-                  void editor.done();
-                }}
-              >
-                {t('done')}
-              </button>
-            </>
-          ) : (
-            <>
-              <ShareTrip spreadsheetId={spreadsheetId} tripName={settings?.tripName} />
-              {(editor.needsLogin || editor.needsAuthorization) && trip && (
-                <form action="/api/auth/signin" method="post">
-                  <input type="hidden" name="returnTo" value={`/${spreadsheetId}`} />
-                  <button
-                    type="submit"
-                    className="button button-primary"
-                    disabled={loading || editor.busy}
-                  >
-                    {editor.needsLogin ? t('googleSignIn') : t('completeSignIn')}
-                  </button>
-                </form>
-              )}
-              {editor.canEdit && trip && (
-                <button
-                  className="button button-primary"
-                  disabled={loading || editor.busy}
-                  onClick={() => {
-                    void editor.enter();
-                  }}
-                >
-                  {t('edit')}
-                </button>
-              )}
-              <button
-                className="button refresh-button"
-                aria-label={t('refresh')}
-                title={t('refresh')}
-                disabled={loading || editor.busy}
-                onClick={() => {
-                  void reload();
-                }}
-              >
-                <RefreshIcon />
-              </button>
-            </>
-          )}
-          <AccountAvatar />
-        </div>
-      </header>
+      <TripToolbar
+        spreadsheetId={spreadsheetId}
+        tripName={settings?.tripName}
+        returnTo={`/${spreadsheetId}`}
+        brandHref="/"
+        editing={editor.editing}
+        busy={editor.busy}
+        loading={loading}
+        blocked={editor.blocked}
+        needsLogin={editor.needsLogin}
+        needsAuthorization={editor.needsAuthorization}
+        showSignIn={Boolean(trip)}
+        canEdit={Boolean(editor.canEdit && trip)}
+        onCancel={editor.cancel}
+        onSave={editor.done}
+        onEdit={editor.enter}
+        onRefresh={() => reload()}
+        viewActions={<ShareTrip spreadsheetId={spreadsheetId} tripName={settings?.tripName} />}
+      />
       {editor.error === READ_ONLY_NOTICE && (
         <aside className="auth-message" role="status">
           {t('readOnlyNotice')}

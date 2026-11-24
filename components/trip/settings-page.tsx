@@ -1,13 +1,15 @@
 'use client';
+import { DateRangeFields } from './date-range-fields';
+import { LanguageSelector } from './language-selector';
+import { ThemeSelector } from './theme-selector';
+import { SettingsPreview } from './settings-preview';
+import { TripToolbar } from './trip-toolbar';
 import { rememberTripLanguage } from '@/lib/trip/language-hint';
-import { RefreshIcon } from '@/components/shared/refresh-icon';
 import { useTripLanguage, TripLanguageProvider } from '@/components/trip/trip-language';
 import { READ_ONLY_NOTICE } from '@/lib/trip/access-state';
-import { AccountAvatar } from '@/components/auth/account-avatar';
 import { TripAccessNotice } from './trip-access-notice';
 import { tripAccessState } from '@/lib/trip/access-state';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { TripMenu } from './trip-menu';
 import { THEMES } from '@/lib/trip/create-schema';
 import type { TripSettings } from '@/lib/trip/types';
 function SettingsPageContent({
@@ -156,72 +158,21 @@ function SettingsPageContent({
     : undefined;
   return (
     <main className="page-shell" style={theme}>
-      <header className="topbar trip-topbar">
-        <div className="topbar-left">
-          <TripMenu
-            spreadsheetId={spreadsheetId}
-            disabled={editing || busy}
-            tripName={settings?.tripName}
-          />
-          <a className="brand" href={`/${spreadsheetId}`}>
-            {'TRAVEL'}
-            <span>&nbsp;</span>
-            {'PLANNER'}
-          </a>
-        </div>
-        <div className="top-actions">
-          {editing ? (
-            <>
-              <button className="button button-quiet" disabled={busy} onClick={cancel}>
-                {t('cancel')}
-              </button>
-              <button
-                className="button button-primary"
-                disabled={busy || blocked}
-                onClick={() => {
-                  void done();
-                }}
-              >
-                {t('done')}
-              </button>
-            </>
-          ) : (
-            <>
-              {(needsLogin || needsAuthorization) && (
-                <form action="/api/auth/signin" method="post">
-                  <input type="hidden" name="returnTo" value={`/${spreadsheetId}/settings`} />
-                  <button type="submit" className="button button-primary" disabled={busy}>
-                    {needsLogin ? t('googleSignIn') : t('completeSignIn')}
-                  </button>
-                </form>
-              )}
-              {canEdit && settings && (
-                <button
-                  className="button button-primary"
-                  disabled={busy}
-                  onClick={() => {
-                    void enter();
-                  }}
-                >
-                  {t('edit')}
-                </button>
-              )}
-              <button
-                className="button refresh-button"
-                aria-label={t('refresh')}
-                title={t('refresh')}
-                disabled={busy}
-                onClick={() => {
-                  void reload();
-                }}
-              >
-                <RefreshIcon />
-              </button>
-            </>
-          )}
-          <AccountAvatar />
-        </div>
-      </header>
+      <TripToolbar
+        spreadsheetId={spreadsheetId}
+        tripName={settings?.tripName}
+        returnTo={`/${spreadsheetId}/settings`}
+        editing={editing}
+        busy={busy}
+        blocked={blocked}
+        needsLogin={needsLogin}
+        needsAuthorization={needsAuthorization}
+        canEdit={Boolean(canEdit && settings)}
+        onCancel={cancel}
+        onSave={done}
+        onEdit={enter}
+        onRefresh={reload}
+      />
       {error === READ_ONLY_NOTICE && (
         <aside className="auth-message" role="status">
           {t('readOnlyNotice')}
@@ -284,62 +235,20 @@ function SettingsPageContent({
                   onChange={(event) => change('subtitle', event.target.value)}
                 />
               </label>
-              <div className="date-fields">
-                <label>
-                  {t('startDate')}
-                  <input
-                    aria-label={t('startDate')}
-                    type="date"
-                    value={shown.startDate}
-                    onChange={(event) => change('startDate', event.target.value)}
-                  />
-                </label>
-                <label>
-                  {t('endDate')}
-                  <input
-                    aria-label={t('endDate')}
-                    type="date"
-                    value={shown.endDate}
-                    onChange={(event) => change('endDate', event.target.value)}
-                  />
-                </label>
-              </div>
-              <fieldset className="theme-options">
-                <legend>{t('languageLabel')}</legend>
-                {(
-                  [
-                    { value: 'zh-TW', label: '繁體中文' },
-                    { value: 'en', label: 'English' },
-                  ] as const
-                ).map((option) => (
-                  <label className="theme-option" key={option.value}>
-                    <input
-                      type="radio"
-                      name="language"
-                      value={option.value}
-                      checked={(shown.language || 'zh-TW') === option.value}
-                      onChange={() => change('language', option.value)}
-                    />
-                    {option.label}
-                  </label>
-                ))}
-              </fieldset>
-              <fieldset className="theme-options">
-                <legend>{t('themeColor')}</legend>
-                {THEMES.map((color) => (
-                  <label className="theme-option" key={color.value}>
-                    <input
-                      type="radio"
-                      name="themeColor"
-                      value={color.value}
-                      checked={shown.themeColor.toLowerCase() === color.value}
-                      onChange={() => change('themeColor', color.value)}
-                    />
-                    <span className="theme-swatch" style={{ background: color.value }} />
-                    {color.name}
-                  </label>
-                ))}
-              </fieldset>
+              <DateRangeFields
+                startDate={shown.startDate}
+                endDate={shown.endDate}
+                onChange={change}
+              />
+              <LanguageSelector
+                value={shown.language || 'zh-TW'}
+                onChange={(value) => change('language', value)}
+                englishFirst={false}
+              />
+              <ThemeSelector
+                value={shown.themeColor}
+                onChange={(value) => change('themeColor', value)}
+              />
               {!THEMES.some((color) => color.value === shown.themeColor.toLowerCase()) && (
                 <p>
                   {t('customColorPrefix')}
@@ -350,18 +259,10 @@ function SettingsPageContent({
             </fieldset>
             <p>{t('dateRangeHelp')}</p>
           </section>
-          <section className="day-summary settings-preview">
-            <div className="summary-copy">
-              <span className="summary-date">
-                {editing ? t('draftPreviewUnsaved') : t('themePreview')}
-              </span>
-              <h2>{shown.tripName || t('tripName')}</h2>
-              <p>{shown.subtitle}</p>
-              <span className="summary-date">
-                {shown.startDate} — {shown.endDate}
-              </span>
-            </div>
-          </section>
+          <SettingsPreview
+            settings={shown}
+            label={editing ? 'draftPreviewUnsaved' : 'themePreview'}
+          />
         </>
       )}
       <p className="sync-status" role="status">

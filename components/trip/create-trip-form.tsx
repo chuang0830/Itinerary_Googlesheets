@@ -1,5 +1,8 @@
 'use client';
-import { themeKeys } from '@/lib/trip/translations';
+import { DateRangeFields } from './date-range-fields';
+import { LanguageSelector } from './language-selector';
+import { ThemeSelector } from './theme-selector';
+import { SettingsPreview } from './settings-preview';
 import { useTripLanguage } from '@/components/trip/trip-language';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { THEMES } from '@/lib/trip/create-schema';
@@ -160,26 +163,7 @@ export function CreateTripForm() {
         }}
       >
         <fieldset disabled={busy || Boolean(pendingKey)} className="trip-fields">
-          <fieldset className="theme-options">
-            <legend>{t('languageLabel')}</legend>
-            {(
-              [
-                { value: 'en', label: 'English' },
-                { value: 'zh-TW', label: '繁體中文' },
-              ] as const
-            ).map((option) => (
-              <label className="theme-option" key={option.value}>
-                <input
-                  type="radio"
-                  name="language"
-                  value={option.value}
-                  checked={language === option.value}
-                  onChange={() => setLanguage(option.value)}
-                />
-                {option.label}
-              </label>
-            ))}
-          </fieldset>
+          <LanguageSelector value={language} onChange={setLanguage} />
           <label>
             {t('tripName')}
             <input
@@ -193,32 +177,8 @@ export function CreateTripForm() {
             {t('subtitle')}
             <input name="subtitle" maxLength={200} placeholder={t('subtitlePlaceholder')} />
           </label>
-          <div className="date-fields">
-            <label>
-              {t('startDate')}
-              <input name="startDate" type="date" required />
-            </label>
-            <label>
-              {t('endDate')}
-              <input name="endDate" type="date" required />
-            </label>
-          </div>
-          <fieldset className="theme-options">
-            <legend>{t('themeColor')}</legend>
-            {THEMES.map((theme) => (
-              <label key={theme.value} className="theme-option">
-                <input
-                  type="radio"
-                  name="themeColor"
-                  value={theme.value}
-                  checked={color === theme.value}
-                  onChange={() => setColor(theme.value)}
-                />
-                <span className="theme-swatch" style={{ background: theme.value }} />
-                {t(themeKeys[theme.value])}
-              </label>
-            ))}
-          </fieldset>
+          <DateRangeFields required />
+          <ThemeSelector value={color} onChange={setColor} />
           <label className="public-consent">
             <input name="publicConsent" type="checkbox" required />
             <span>{t('publicSharingConsent')}</span>
@@ -230,16 +190,12 @@ export function CreateTripForm() {
           </button>
         )}
       </form>
-      <section className="day-summary settings-preview" aria-label={t('liveTripPreview')}>
-        <div className="summary-copy">
-          <span className="summary-date">{t('newTripPreview')}</span>
-          <h2>{preview.tripName || t('tripName')}</h2>
-          <p>{preview.subtitle || t('tripSubtitle')}</p>
-          <span className="summary-date">
-            {preview.startDate || t('startDate')} — {preview.endDate || t('endDate')}
-          </span>
-        </div>
-      </section>
+      <SettingsPreview
+        settings={preview}
+        label="newTripPreview"
+        ariaLabel="liveTripPreview"
+        showPlaceholders
+      />
       <div role="status" aria-live="polite">
         {busy && <p>{t('processingPleaseWait')}</p>}
         {operation?.state === 'creating' && <p>{t('creatingSpreadsheet')}</p>}
