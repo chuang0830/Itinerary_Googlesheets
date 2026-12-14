@@ -1,29 +1,25 @@
-# 旅行介面語言
+# Trip Interface Language
 
-首頁、登入提示與建立表單預設使用 English。建立表單以 radio 選擇 English 或繁體中文；選擇後，表單與預覽立即切換。
-建立時將 `language` 作為 Key / Value 存入同份 Spreadsheet 的 Settings：
+The home page, sign-in prompt, and creation form default to English. Creation uses radio buttons for English or Traditional Chinese; the form and preview switch immediately.
 
-| Key      | Value       |
-| -------- | ----------- |
-| language | zh-TW 或 en |
+The selected language is stored in the trip spreadsheet's Settings worksheet:
 
-沒有此設定的舊旅行預設顯示繁體中文。未知的語言值會被拒絕，避免靜默使用錯誤設定。
+| Key      | Value           |
+| -------- | --------------- |
+| language | `en` or `zh-TW` |
 
-旅行頁、日期列、行程編輯、住宿、交通、分享與設定頁共用該旅行的語言，旅行彼此不共享語言狀態。
-旅行名稱、副標題、活動、飯店、城市與連結保留原文；不進行內容翻譯。
-四個工作表名稱、表頭、交通 Type 與 YYYY-MM-DD 日期儲存格式維持原本資料規格。
+Legacy trips without a language entry default to Traditional Chinese. Unknown language values are rejected rather than silently interpreted.
 
-設定頁可修改語言，遵循 Done 儲存／Cancel 放棄。舊試算表首次修改語言時會補上 language 列，保留既有設定、額外 Key 與列位置。
+The trip page, date selector, itinerary editor, accommodation, transportation, sharing, and settings use that trip's language. Trips do not share language state. Names, subtitles, activities, hotels, cities, and user-entered links are preserved without automatic translation.
 
-驗證涵蓋建立與讀取、舊資料相容性、非法語言拒絕、設定寫入、每趟旅行的語言及中英文頁面輸出。
-真實 Google 登入與建立試算表仍需使用者登入後驗收；測試不代為授權或建立公開旅行。
+Worksheet names, headers, transportation Type values, and the `YYYY-MM-DD` date storage format do not change with interface language.
 
-## 翻譯檔案與代號
+Settings changes follow Done / Cancel. Adding a language entry to an older spreadsheet preserves other settings and existing row positions. A per-trip browser hint can localize loading content before Sheets settings arrive; the spreadsheet remains authoritative.
 
-元件使用固定英文代號，例如 `t('tripName')`。
-文字分別放在 `lib/trip/locales/zh-TW.ts` 與 `lib/trip/locales/en.ts`，
-以 `TranslationKey` 保證代號存在，兩個語言檔的代號保持一致。
-修改顯示文字只需調整語言檔，不必更改元件代號。
+## Translation Files and Keys
 
-既有 API 回傳的錯誤與狀態文字經由 `localizeMessage` 相容處理，與元件的 `t()` 分開。
-使用者填寫的旅行名稱、行程與住宿等資料不傳入翻譯函式。
+Components use stable English identifiers such as `t('tripName')`. Messages live in `lib/trip/locales/en.ts` and `lib/trip/locales/zh-TW.ts`. `TranslationKey` keeps the key sets aligned and catches missing identifiers.
+
+Legacy API messages use the separate `localizeMessage` compatibility helper. User-entered content is not passed through translation functions.
+
+Automated coverage includes creation, reading, legacy compatibility, invalid language rejection, settings writes, per-trip isolation, and localized output. Core language behavior has been accepted by the project owner.

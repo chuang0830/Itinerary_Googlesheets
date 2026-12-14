@@ -1,25 +1,29 @@
-# Phase 6 — 住宿與交通管理
+# Phase 6 — Accommodation and Transportation
 
-## 功能與操作
+## Features
 
-每日行程、住宿及交通頁左上角新增 ☰ 選單。選單包含每日行程、Accommodation、Transportation 及開啟 Google Sheets。Settings 與完整分享功能留待 Phase 7。
+The trip menu links to the itinerary, accommodation, transportation, settings, trip creation, and Google Sheets. Accommodation and transportation pages support public viewing and authorized editing.
 
-住宿及交通頁可公開檢視，具 Google 原生編輯權限與 app 檔案授權者可點 Edit。新增、修改、刪除只更新本機草稿；按 Done 才批次儲存，Cancel 放棄。日期一律以 YYYY-MM-DD 的 stringValue 純文字寫入，時間使用 HH:mm，不將單引號存進內容。
+Add, edit, and delete operations update local drafts. Done saves a batch; Cancel discards it. Dates use plain `YYYY-MM-DD` string values and times use `HH:mm`. A leading apostrophe is not stored as part of the date.
 
-Accommodation 支援飯店名稱、城市、入住／退房日期與地圖連結；可新增多筆，入住含當晚、退房不含當晚。Transportation 支援 Flight / Train / Bus / Other、出發／目的地、日期時間、業者、班次及訂票連結。每筆住宿／交通都只存在各自工作表，不複製到 Itinerary。
+Accommodation supports name, city, check-in, check-out, and map URL. Multiple stays are allowed; the check-in night is included and the check-out night excluded.
 
-儲存後返回每日行程會重新讀取四表，資訊卡依日期顯示住宿與多筆／跨日交通，訂票及地圖連結可開啟。編輯中選單停用，避免不小心切頁丟失草稿；其他會離開頁面的普通連結會觸發瀏覽器未儲存提示。
+Transportation supports Flight / Train / Bus / Other, origin, destination, departure and arrival dates/times, carrier, and service number. **BookingURL has been removed from the form and current schema.** New spreadsheets do not create that column; legacy BookingURL cells are left untouched and are not read.
 
-## 安全與同步
+Records exist only in their respective worksheets, not duplicated in Itinerary. Returning to the daily view reloads the four sheets and derives accommodation and multiple/overnight transportation summaries. Map links open supported URLs.
 
-兩個管理 API 都驗證同源 Origin、Session、Google 授權及原生 canEdit；使用目前使用者自己的 OAuth Token。寫入前重新讀取並核對該工作表的內容摘要，衝突拒絕，不覆蓋其他工作表。每個工作表只更新受管理欄位的 userEnteredValue，保留格式並清除舊尾列，必要時同批次擴列。
+Navigation is disabled during editing where needed to protect drafts. Leaving a dirty page triggers an unsaved-changes warning.
 
-輸入驗證包含日期真實性及區間、必填欄位、交通類型、連結與大小。空白新記錄不寫入；真實公式阻止編輯以避免靜默改成文字。寫入後重新讀取確認，一致才顯示 Synced；前次成功但回應遺失時，重試會確認已有相同結果，不重複寫入。
+## Security and Synchronization
 
-暫時錯誤保留草稿供重試；401 / 403 / 409 鎖住編輯，提供複製草稿及明確的放棄後重新載入操作。仍有 Phase 5 已說明的 Google Sheets 直接編輯競態限制，本機鎖無法保證完全零遺失更新。另一個 Google 編輯者帳號仍待實際權限測試。
+Both management APIs validate origin, session, authorization, and native `canEdit`, using the current user's token. Before writing, each re-reads its worksheet and compares the content fingerprint. Conflicts are rejected. Only managed `userEnteredValue` fields are updated; formatting and other worksheets remain intact. Old trailing values are cleared and rows expanded when needed.
 
-## 驗證
+Validation checks required fields, real dates, intervals, transportation types, links, and size. Blank new records are not saved. Existing formulas block editing. Post-write reads confirm the result before reporting synchronization; retries can recognize an already completed write.
 
-61 項自動測試通過，含前階段與：住宿 CRUD、多筆交通、原生日期時間轉換、YYYY-MM-DD 字串寫入、日期／連結驗證、空白列、衝突、撤權、尾列清除、重試與寫後確認，以及每日資訊卡的退房與跨日交通判斷。
+Temporary failures preserve drafts. Authentication, permission, or conflict errors block further editing and offer copying or explicitly discarding and reloading. The concurrency limitation in [itinerary editing](phase5-itinerary-edit.md) also applies here.
 
-瀏覽器已驗證真實交通資料可讀取並進入表單，新增／修改／刪除草稿未改變 Google Sheets，Cancel 還原原交通；未登入的住宿及交通 PUT 都回 401。住宿頁也已確認可讀取現有兩筆住宿及帶入 ISO 日期至編輯表單，375px 手機預覽沒有水平溢出；Cancel 正常返回。真實 Done 改動資料與雙帳號撤權、手機實機觸控仍待驗證，不將模擬 Google 測試當成端對端寫入測試。
+## Verification Status
+
+Automated coverage includes CRUD, multiple journeys, native date/time conversion, string storage, date/link validation, blank rows, simulated conflicts and revocation, trailing rows, retries, post-write confirmation, and summary date boundaries.
+
+Core release functionality has been accepted by the project owner. Real sync failure and simultaneous-edit conflict scenarios remain manually unverified.
